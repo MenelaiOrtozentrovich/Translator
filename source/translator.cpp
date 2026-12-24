@@ -1,10 +1,6 @@
-#pragma once
-#include <string>
-#include <cctype>
-#include <cassert>
-#include <iostream>
-#include "stack.h"
 #include "translator.h"
+#include "stack.h"
+#include <cctype>
 
 State translator(const std::string& str) {
     Stack<char> s;
@@ -32,7 +28,6 @@ State translator(const std::string& str) {
         return c >= '0' && c <= '9';
     };
 
-    // Вспомогательная проверка и снятие закрывающей скобки со стека
     auto try_close_bracket = [&](int close_idx) -> bool {
         if (s.IsEmpty() || s.Top() != open[close_idx]) {
             return false;
@@ -57,19 +52,19 @@ State translator(const std::string& str) {
                     s.Push(c);
                     st = State::OPEN_NUMBER_LETTER_OP;
                 } else if (c == '+' || c == '-') {
-                    st = State::OPEN_NUMBER_LETTER_OP; // унарный + или -
+                    st = State::OPEN_NUMBER_LETTER_OP;
                 } else if (is_number(c)) {
                     st = State::POINT_OPERATION_EQUALLY; // 1
                 } else if (is_letter(c)) {
-                    st = State::OPERATION_EQUALLY_LETTER; // 2
+                    st = State::OPERATION_EQUALLY_LETTER_NUMBER; // 2
                 } else {
                     st = State::ERROR;
                 }
                 break;
 
-            case State::POINT_OPERATION_EQUALLY: // 1 (целое число)
+            case State::POINT_OPERATION_EQUALLY: // 1
                 if (is_number(c)) {
-                    st = State::POINT_OPERATION_EQUALLY; // 1 (продолжение целого числа)
+                    st = State::POINT_OPERATION_EQUALLY; // 1
                 } else if (c == '.') {
                     st = State::NUMBER; // 3
                 } else if (is_operator(c) || c == '=') {
@@ -81,9 +76,9 @@ State translator(const std::string& str) {
                 }
                 break;
 
-            case State::OPERATION_EQUALLY_LETTER: // 2 (идентификатор / переменная)
-                if (is_letter(c)) {
-                    st = State::OPERATION_EQUALLY_LETTER; // 2
+            case State::OPERATION_EQUALLY_LETTER_NUMBER: // 2: буквы И цифры
+                if (is_letter(c) || is_number(c)) {
+                    st = State::OPERATION_EQUALLY_LETTER_NUMBER; // 2
                 } else if (is_operator(c) || c == '=') {
                     st = State::OPERATION_OPEN_NUMBER_LETTER; // 4
                 } else if (close_idx != -1 && try_close_bracket(close_idx)) {
@@ -93,7 +88,7 @@ State translator(const std::string& str) {
                 }
                 break;
 
-            case State::NUMBER: // 3 (после точки должна идти хотя бы одна цифра)
+            case State::NUMBER: // 3
                 if (is_number(c)) {
                     st = State::NUMBER_CLOSE_OPERATION_EQUALLY; // 6
                 } else {
@@ -101,30 +96,30 @@ State translator(const std::string& str) {
                 }
                 break;
 
-            case State::OPERATION_OPEN_NUMBER_LETTER: // 4 (после бинарной операции или '=')
+            case State::OPERATION_OPEN_NUMBER_LETTER: // 4
                 if (open_idx != -1) {
                     s.Push(c);
-                    st = State::OPEN_NUMBER_LETTER_OP; // 0 (внутри скобок снова допустим унарный +- или операнд)
+                    st = State::OPEN_NUMBER_LETTER_OP; // 0
                 } else if (is_number(c)) {
                     st = State::POINT_OPERATION_EQUALLY; // 1
                 } else if (is_letter(c)) {
-                    st = State::OPERATION_EQUALLY_LETTER; // 2
+                    st = State::OPERATION_EQUALLY_LETTER_NUMBER; // 2
                 } else {
                     st = State::ERROR;
                 }
                 break;
 
-            case State::OPERATION_EQUALLY: // 5 (сразу после закрывающей скобки)
+            case State::OPERATION_EQUALLY: // 5
                 if (is_operator(c) || c == '=') {
                     st = State::OPERATION_OPEN_NUMBER_LETTER; // 4
                 } else if (close_idx != -1 && try_close_bracket(close_idx)) {
-                    st = State::OPERATION_EQUALLY; // 5 (несколько закрывающих скобок подряд, например "))")
+                    st = State::OPERATION_EQUALLY; // 5
                 } else {
                     st = State::ERROR;
                 }
                 break;
 
-            case State::NUMBER_CLOSE_OPERATION_EQUALLY: // 6 (дробная часть числа)
+            case State::NUMBER_CLOSE_OPERATION_EQUALLY: // 6
                 if (is_number(c)) {
                     st = State::NUMBER_CLOSE_OPERATION_EQUALLY; // 6
                 } else if (is_operator(c) || c == '=') {
@@ -146,10 +141,8 @@ State translator(const std::string& str) {
         }
     }
 
-    // Финальная проверка: выражение может закончиться только в принимающих состояниях (1, 2, 5, 6)
-    // и все скобки должны быть закрыты
     bool is_accepting_state = (st == State::POINT_OPERATION_EQUALLY ||
-                               st == State::OPERATION_EQUALLY_LETTER ||
+                               st == State::OPERATION_EQUALLY_LETTER_NUMBER ||
                                st == State::OPERATION_EQUALLY ||
                                st == State::NUMBER_CLOSE_OPERATION_EQUALLY);
 

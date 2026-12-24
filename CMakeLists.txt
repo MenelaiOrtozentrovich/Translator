@@ -13,6 +13,9 @@ add_library(translator STATIC
     source/translator.cpp
     source/translator.h
     include/stack.h
+    source/token.h
+    source/postfix.h
+    source/postfix.cpp
 )
 
 target_include_directories(translator PUBLIC
