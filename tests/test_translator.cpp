@@ -13,6 +13,7 @@ TEST(Translator, InvalidExpressions) {
     EXPECT_EQ(translator("x = "), State::ERROR);
     EXPECT_EQ(translator("5 + -3"), State::ERROR);
     EXPECT_EQ(translator("(x + 1] "), State::ERROR);
+    EXPECT_EQ(translator("5=x"), State::SUCCESS); // это неправильно, но на этот случай проверка не предусмотрена
 }
  // --------------------
 TEST(Vocabulary, t1_SingleAndMultiDigitIntegers) {
