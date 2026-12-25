@@ -23,6 +23,7 @@ class Expression {
     bool is_correct(const std::string& str) {
         Stack<char> s;
 
+        //рудимент, я отказался от этой идеи
         const int n = 3;
         const char open[] = {'(', '{', '['};
         const char close[] = {')', '}', ']'};
@@ -355,8 +356,6 @@ public:
         // }
         type = TokenType::VARIABLE;
     }
-    
-    
 };
 
 std::map<std::string, double> variables;
