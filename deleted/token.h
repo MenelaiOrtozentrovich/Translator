@@ -21,7 +21,8 @@ enum class TokenType {
 
 struct Token {
     TokenType type = TokenType::NUMBER;
-
+    std::string str = "";
+    // Token(TokenType type, std::string str = "") : str(str) , type(type) {}
     double action(Token unary_op, Token operand) {
         if (unary_op.type == TokenType::UNARY_MINUS || )
     }
@@ -31,20 +32,25 @@ struct Token {
     }
 };
 
-struct Operand : public Token {
+// class Number : public Token {
+// public:
+//     Number()
+// };
 
-};
+// class Operand : public Token {
 
-struct Operator : public Token {
+// }
 
-};
+// class Operator : public Token {
 
-struct Bracket : public Token {
+// };
 
-};
+// class Bracket : public Token {
 
-struct Fuction : public Token {
+// };
 
-};
+// class Fuction : public Token {
 
-friend 
+// };
+
+

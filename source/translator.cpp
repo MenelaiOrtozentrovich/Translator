@@ -152,3 +152,16 @@ State translator(const std::string& str) {
 
     return State::ERROR;
 }
+
+State correct(const std::string& str) {
+
+}
+
+double calcutale(const std::string& str) {
+    if (translator(str) == State::ERROR) throw std::invalid_argument("The expression is not correct");
+    else {
+        ;
+    }
+}
+
+

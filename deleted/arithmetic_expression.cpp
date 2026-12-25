@@ -15,7 +15,7 @@ class ArithmeticExpression {
     void ToPostfix();
 public:
     ArithmeticExpression(std::string infix) : infix(infix) {
-        priority = { {'+'}, {'-'}, {}, {} }
+        priority = { {'+', 1}, {'-', 1}, {'*', 2}, {'/', 2} };
     }
 
     std::string GetInfix() const { return infix; }
