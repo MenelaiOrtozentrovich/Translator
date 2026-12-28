@@ -1,6 +1,14 @@
 #include "expression.h"
 #include "stack.h"
 
+Expression::~Expression() {
+    for (Token* t : tokens) {
+        delete t;
+    }
+    tokens.clear();
+    postfix.clear();
+}
+
 // Конечный автомат
 bool Expression::is_correct() {
     int balance = 0;
@@ -104,11 +112,10 @@ bool Expression::is_correct() {
     }
 }
 
-
 // Наконец-то закончился конечный автомат
 
 std::vector<Token*> Expression::tokenise() {
-    std::vector<Token*> res;
+    clear_tokens();
 
     enum class Symbol {
         NUMBER,
@@ -127,74 +134,85 @@ std::vector<Token*> Expression::tokenise() {
     Symbol state = Symbol::OTHER;
     std::string buffer = "";
     size_t sz = str.size();
-
+    size_t assign_count = 0;
     for (int i = 0; i < sz; i++) {
         char chr = str[i];
+        if (chr = ' ') continue;
         switch(state) {
             case Symbol::OTHER:
                 switch (chr) {
                     case '(':
-                        res.push_back(&Token(TokenType::OPEN_BRACKET));
+                        tokens.push_back(new Token(TokenType::OPEN_BRACKET));
                         break;
                     case ')':
-                        res.push_back(&Token(TokenType::CLOSE_BRACKET));
-                        break;
-                    case '=':
-                        res.push_back(&Token(TokenType::ASSIGN));
+                        tokens.push_back(new Token(TokenType::CLOSE_BRACKET));
                         break;
                     case '+':
-                        res.push_back(&Token(TokenType::PLUS));
+                        tokens.push_back(new Token(TokenType::PLUS));
                         break;
                     case '-':
-                        res.push_back(&Token(TokenType::MINUS));
+                        tokens.push_back(new Token(TokenType::MINUS));
                         break;
                     case '*':
-                        res.push_back(&Token(TokenType::MUL));
+                        tokens.push_back(new Token(TokenType::MUL));
                         break;
                     case '/':
-                        res.push_back(&Token(TokenType::DIV));
+                        tokens.push_back(new Token(TokenType::DIV));
+                        break;
+                    case '=':
+                        if (tokens.size() == 2 * assign_count + 1 && tokens.back()->type == TokenType::VARIABLE) {
+                            tokens.push_back(new Token(TokenType::ASSIGN));
+                            assign_count++;
+                        }
+                        else {
+                            throw std::invalid_argument("The assignment cannot be performed.");
+                        }
                         break;
                     default:
                         if (chr >= 'a' && chr <= 'z' || chr >= 'A' && chr <= 'Z') {
                             state = Symbol::VARIABLE;
                             buffer += chr;
                         }
-                        else if (isdigit(chr)) {
+                        else if (chr >= '0' && chr <= '9') {
                             state = Symbol::NUMBER;
                             buffer += chr;
                         }
                         else {
-                            throw std::invalid_argument("bug: " + chr);
+                            throw std::invalid_argument("Unexpected symbol" + chr);
                         }
                         break;
             }
             break;
 
             case Symbol::NUMBER:
-                switch (chr) {
-                    case '.' || '1' || '2' || '3' || '4' || '5' || '6' || '7' || '8' || '9' || '0':
-                    buffer += chr;
-                    break;
-                    default:
-                    res.push_back(&Number(stod(buffer)));
-                    buffer.clear();
-                    i--;
-                    break;
-                }
-                break;
-            case Symbol::VARIABLE:
-                if (chr >= 'a' && chr <= 'z' || chr <= 'A' && chr <= 'Z' || isdigit(chr)) {
+                if ((chr >= '0' && chr <= '9') || chr == '.') {
                     buffer += chr;
                 }
                 else {
-                    res.push_back(&Variable(buffer));
+                    tokens.push_back(new Number(std::stod(buffer)));
+                    buffer.clear();
+                    state = Symbol::OTHER;
+                    --i;
+                }
+                break;
+            case Symbol::VARIABLE:
+                if (chr >= 'a' && chr <= 'z' || chr <= 'A' && chr <= 'Z' || (chr >= '0' && chr <= '9')) {
+                    buffer += chr;
+                }
+                else {
+                    tokens.push_back(new Variable(buffer));
                     buffer.clear();
                     i--;
                 }
                 break;
         }
     }
-    return res;
+    if (state == Symbol::NUMBER) {
+        tokens.push_back(new Number(std::stod(buffer)));
+    }
+    else if (state == Symbol::VARIABLE) {
+        tokens.push_back(new Variable(buffer));
+    }
 }
 
 std::vector<Token*> Expression::to_postfix() {
@@ -261,7 +279,7 @@ std::vector<Token*> Expression::to_postfix() {
     }
 }
 
-std::vector<Token*> Expression::calculate(const std::vector<Token*>& tokens) {
+std::vector<Token*> Expression::calculate() {
     ;
 }
 std::string Expression::translate() {

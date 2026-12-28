@@ -38,19 +38,27 @@ inline std::map<std::string, double> variables;
 
 class Expression {
     std::string str;
-    std::vector<Token*>& postix = std::vector<Token*>();
+    std::vector<Token*> tokens;
+    std::vector<Token*> postfix = std::vector<Token*>();
+    std::vector<Token*> tokenise();
+    void clear_tokens() {
+        for (Token* t : tokens) {
+            delete t;
+        }
+        tokens.clear();
+        postfix.clear();
+    }
     std::map<TokenType, int> priority = {
         {TokenType::PLUS, 1}, {TokenType::MINUS, 1},
         {TokenType::MUL, 2}, {TokenType::DIV, 2} };
 public:
-    Expression(const std::string& str) : str(str) {
-        
-    }
-
+    Expression(const std::string& str) : str(str) {}
+    Expression(const Expression&) = delete;
+    Expression& operator=(const Expression&) = delete;
+    ~Expression();
     bool is_correct();
-    std::vector<Token*> tokenise();
     std::vector<Token*> to_postfix();
-    std::vector<Token*> calculate(const std::vector<Token*>& tokens);
+    std::vector<Token*> calculate();
     std::string translate();
 };
 
@@ -59,6 +67,7 @@ public:
     TokenType type;
     Token() = delete;
     Token(TokenType type) : type(type) {}
+    virtual ~Token() = default;
 };
 
 class Variable : public Token {
