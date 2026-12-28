@@ -20,7 +20,6 @@ target_include_directories(translator PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-# --- Тесты ---
 enable_testing()
 include(GoogleTest)
 
@@ -33,7 +32,10 @@ add_executable(translator_tests
     tests/test_translator.cpp
 )
 
-
+target_link_libraries(main
+    PRIVATE
+        translator
+)
 
 target_link_libraries(translator_tests
     PRIVATE

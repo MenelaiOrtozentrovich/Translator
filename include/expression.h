@@ -40,25 +40,19 @@ class Expression {
     std::string str;
     std::vector<Token*> tokens;
     std::vector<Token*> postfix = std::vector<Token*>();
-    std::vector<Token*> tokenise();
-    void clear_tokens() {
-        for (Token* t : tokens) {
-            delete t;
-        }
-        tokens.clear();
-        postfix.clear();
-    }
+    void tokenise();
+    void clear_tokens();
+    void to_postfix();
     std::map<TokenType, int> priority = {
         {TokenType::PLUS, 1}, {TokenType::MINUS, 1},
-        {TokenType::MUL, 2}, {TokenType::DIV, 2} };
+        {TokenType::MUL, 2}, {TokenType::DIV, 2},
+        {TokenType::ASSIGN, 0} };
 public:
     Expression(const std::string& str) : str(str) {}
     Expression(const Expression&) = delete;
     Expression& operator=(const Expression&) = delete;
     ~Expression();
     bool is_correct();
-    std::vector<Token*> to_postfix();
-    std::vector<Token*> calculate();
     std::string translate();
 };
 
@@ -68,6 +62,8 @@ public:
     Token() = delete;
     Token(TokenType type) : type(type) {}
     virtual ~Token() = default;
+    virtual double get_value() const { return 0.0; }
+    virtual std::string get_name() const { return ""; }
 };
 
 class Variable : public Token {
@@ -76,9 +72,13 @@ class Variable : public Token {
 public:
     Variable() = delete;
     Variable(const std::string name, double value = 0.0) : name(name), value(value), Token(TokenType::VARIABLE) {
-        variables[name] = value;
-        type = TokenType::VARIABLE;
+        if (variables.find(name) == variables.end()) {
+            variables[name] = value;
+            type = TokenType::VARIABLE;
+        }
     }
+    double get_value() const override { return variables[name]; }
+    std::string get_name() const override{ return name; }
 };
 
 class Number : public Token {
@@ -88,4 +88,5 @@ public:
     Number(double value) : value(value), Token(TokenType::NUMBER) {
         type = TokenType::NUMBER;
     }
+    double get_value() const override { return value; }
 };

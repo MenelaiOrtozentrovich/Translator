@@ -1,3 +1,6 @@
+#include <stdexcept>
+#include <sstream>
+#include <iomanip>
 #include "expression.h"
 #include "stack.h"
 
@@ -8,6 +11,14 @@ Expression::~Expression() {
     tokens.clear();
     postfix.clear();
 }
+
+void Expression::clear_tokens() {
+        for (Token* t : tokens) {
+            delete t;
+        }
+        tokens.clear();
+        postfix.clear();
+    }
 
 // Конечный автомат
 bool Expression::is_correct() {
@@ -114,7 +125,7 @@ bool Expression::is_correct() {
 
 // Наконец-то закончился конечный автомат
 
-std::vector<Token*> Expression::tokenise() {
+void Expression::tokenise() {
     clear_tokens();
 
     enum class Symbol {
@@ -137,7 +148,7 @@ std::vector<Token*> Expression::tokenise() {
     size_t assign_count = 0;
     for (int i = 0; i < sz; i++) {
         char chr = str[i];
-        if (chr = ' ') continue;
+        if (chr == ' ') continue;
         switch(state) {
             case Symbol::OTHER:
                 switch (chr) {
@@ -196,12 +207,13 @@ std::vector<Token*> Expression::tokenise() {
                 }
                 break;
             case Symbol::VARIABLE:
-                if (chr >= 'a' && chr <= 'z' || chr <= 'A' && chr <= 'Z' || (chr >= '0' && chr <= '9')) {
+                if (chr >= 'a' && chr <= 'z' || chr >= 'A' && chr <= 'Z' || (chr >= '0' && chr <= '9')) {
                     buffer += chr;
                 }
                 else {
                     tokens.push_back(new Variable(buffer));
                     buffer.clear();
+                    state = Symbol::OTHER;
                     i--;
                 }
                 break;
@@ -215,63 +227,53 @@ std::vector<Token*> Expression::tokenise() {
     }
 }
 
-std::vector<Token*> Expression::to_postfix() {
-    int assigned = 0;
+void Expression::to_postfix() {
     if (is_correct()) {
-        std::vector<Token*> tokens = tokenise();
+        tokenise();
+        postfix.clear();
         Stack<Token*> st;
-        std::vector<Token*> res;
         size_t n = tokens.size();
         for (int i = 0; i < n; i++) {
             Token* t = tokens[i];
             switch((*t).type) {
                 case TokenType::NUMBER:
                 case TokenType::VARIABLE:
-                res.push_back(t);
-                break;
+                    postfix.push_back(t);
+                    break;
                 case TokenType::OPEN_BRACKET:
-                st.Push(t);
-                break;
+                    st.Push(t);
+                    break;
                 case TokenType::CLOSE_BRACKET:
-                while (st.Top()->type != TokenType::CLOSE_BRACKET && !st.IsEmpty()) {
-                    st.Pop();
-                    res.push_back(st.Top());
-
-                }
-                st.Pop();
-                break;
+                    while (!st.IsEmpty() && st.Top()->type != TokenType::OPEN_BRACKET) {
+                        postfix.push_back(st.Top());
+                        st.Pop();
+                    }
+                    if (!st.IsEmpty()) {
+                        st.Pop();
+                    }
+                    break;
                 case TokenType::PLUS:
                 case TokenType::MINUS:
                 case TokenType::MUL:
                 case TokenType::DIV:
-                while (!st.IsEmpty() && st.Top()->type != TokenType::OPEN_BRACKET) {
-                    res.push_back(st.Top());
-                    st.Pop();
-                }
-                st.Push(t);
-                break;
-
-                //переместить в другой метод
+                    while (!st.IsEmpty() && st.Top()->type != TokenType::OPEN_BRACKET
+                    && priority[st.Top()->type] >= priority[t->type]) {
+                        postfix.push_back(st.Top());
+                        st.Pop();
+                    }
+                    st.Push(t);
+                    break;
                 case TokenType::ASSIGN:
-                if (res.size() == assigned + 1 && res[assigned]->type == TokenType::VARIABLE) {
-                    assigned++;
-                    ///дописать
-                }
-                else {
-                    throw std::invalid_argument("Can not be assigned");
-                }
-                break;
-                //
+                    ///
+                    st.Push(t);
+                    break;
             }
         }
-        while(!st.IsEmpty()) {
+        while (!st.IsEmpty()) {
             if (st.Top() -> type != TokenType::OPEN_BRACKET) {
-                st.Pop();
-                res.push_back(st.Top());
+                postfix.push_back(st.Top());
             }
-            else{
-                st.Pop();
-            }
+            st.Pop();
         }
     }
     else {
@@ -279,9 +281,52 @@ std::vector<Token*> Expression::to_postfix() {
     }
 }
 
-std::vector<Token*> Expression::calculate() {
-    ;
-}
 std::string Expression::translate() {
-    return "123";
+    try {
+        to_postfix();
+        Stack<Token*> st;
+        for (auto pst : postfix) {
+            if (pst->type == TokenType::NUMBER || pst->type == TokenType::VARIABLE)
+                st.Push(pst);
+            else {
+                Token* op1 = st.Top();
+                st.Pop();
+                Token* op2 = st.Top();
+                st.Pop();
+                switch (pst->type) {
+                    case TokenType::PLUS:
+                        tokens.push_back(new Number(op1->get_value() + op2->get_value()));
+                        st.Push(tokens.back());
+                        break;
+                    case TokenType::MINUS:
+                        tokens.push_back(new Number(op2->get_value() - op1->get_value()));
+                        st.Push(tokens.back());
+                        break;
+                    case TokenType::MUL:
+                        tokens.push_back(new Number(op1->get_value() * op2->get_value()));
+                        st.Push(tokens.back());
+                        break;
+                    case TokenType::DIV:
+                        if (op1->get_value() == 0.0) {
+                            throw std::invalid_argument("Division by zero");
+                        }
+                        tokens.push_back(new Number(op2->get_value() / op1->get_value()));
+                        st.Push(tokens.back());
+                        break;
+                    case TokenType::ASSIGN:
+                        variables[op2->get_name()] = op1->get_value();
+                        st.Push(op2);
+                        break;
+                }
+            }
+        }
+        std::ostringstream oss;
+        oss << std::setprecision(10) << st.Top()->get_value();
+        return oss.str() + "\n";
+        // return std::to_string(st.Top()->get_value()) + '\n';
+    }
+    catch (const std::invalid_argument& error) {
+        // std::cerr << error.what() << '\n';
+        return std::string(error.what()) + '\n';
+    }
 }
