@@ -1,13 +1,8 @@
 cmake_minimum_required(VERSION 3.14)
-project(translator_project LANGUAGE CXX)
+project(translator)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-# add_executable(translator
-#     source/main.cpp
-#     source/translator.cpp
-# )
 
 # --- GTest из репозитория ---
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
@@ -15,13 +10,9 @@ add_subdirectory(googletest)
 
 # --- Библиотека транслятора (из .cpp и .h) ---
 add_library(translator STATIC
-    # source/translator.cpp
-    # source/translator.h
     include/stack.h
-    # source/token.h
-    # source/postfix.h
-    # source/postfix.cpp
     include/expression.h
+    source/expression.cpp
 )
 
 target_include_directories(translator PUBLIC
