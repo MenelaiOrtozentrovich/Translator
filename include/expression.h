@@ -4,15 +4,14 @@
 #include <map>
 
 enum class State {
-    OPEN_NUMBER_LETTER_OP,          // 0: ожидается (, цифра, буква или унарный +-
-    POINT_OPERATION_EQUALLY,        // 1: после целой части числа (ожидается точка, цифра, операция, = или ))
-    OPERATION_EQUALLY_LETTER_NUMBER,// 2: после имени переменной (ожидается буква, операция, =, ) или цифра)
-    NUMBER,                         // 3: сразу после точки (обязательно ожидается цифра)
-    OPERATION_OPEN_NUMBER_LETTER,   // 4: после бинарной операции или '=' (ожидается (, цифра или буква)
-    OPERATION_EQUALLY,              // 5: сразу после закрывающей скобки (ожидается операция, = или ))
-    NUMBER_CLOSE_OPERATION_EQUALLY, // 6: дробная часть числа (ожидается цифра, операция, = или ))
-    ERROR,                          // 7: ошибка
-    SUCCESS                         // 8: успешный разбор
+    BEGIN_OF_OPERAND = 0,
+    DOUBLE_NUMBER_BEFORE_POINT = 1,
+    NAME_OF_VARIABLE = 2,
+    DOUBLE_NUMBER_AFTER_POINT_FIRST = 3,
+    DOUBLE_NUMBER_AFTER_POINT = 4,
+    OPERATION_OR_CLOSE = 5,
+    ERROR = 6,
+    SUCCESS = 7
 };
 
 enum class TokenType {
@@ -39,21 +38,19 @@ inline std::map<std::string, double> variables;
 
 class Expression {
     std::string str;
-    std::vector<Token*>& postix;
+    std::vector<Token*>& postix = std::vector<Token*>();
     std::map<TokenType, int> priority = {
         {TokenType::PLUS, 1}, {TokenType::MINUS, 1},
         {TokenType::MUL, 2}, {TokenType::DIV, 2} };
 public:
-    Expression(std::string str) : str(str) {
+    Expression(const std::string& str) : str(str) {
         
     }
 
     bool is_correct();
     std::vector<Token*> tokenise();
     std::vector<Token*> to_postfix();
-    std::vector<Token*> calculate(const std::vector<Token*>& tokens) {
-
-    }
+    std::vector<Token*> calculate(const std::vector<Token*>& tokens);
     std::string translate();
 };
 

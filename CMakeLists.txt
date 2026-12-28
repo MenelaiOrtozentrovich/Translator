@@ -24,10 +24,16 @@ target_include_directories(translator PUBLIC
 enable_testing()
 include(GoogleTest)
 
+add_executable(main
+    source/main.cpp
+)
+
 add_executable(translator_tests
     tests/test_main.cpp
     tests/test_translator.cpp
 )
+
+
 
 target_link_libraries(translator_tests
     PRIVATE
