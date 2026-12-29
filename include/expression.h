@@ -62,7 +62,7 @@ public:
     Token() = delete;
     Token(TokenType type) : type(type) {}
     virtual ~Token() = default;
-    virtual double get_value() const { return 0.0; }
+    virtual double get_value() { return 0.0; }
     virtual std::string get_name() const { return ""; }
 };
 
@@ -77,7 +77,7 @@ public:
             type = TokenType::VARIABLE;
         }
     }
-    double get_value() const override { return variables[name]; }
+    double get_value() override { return variables[name]; }
     std::string get_name() const override{ return name; }
 };
 
@@ -88,5 +88,5 @@ public:
     Number(double value) : value(value), Token(TokenType::NUMBER) {
         type = TokenType::NUMBER;
     }
-    double get_value() const override { return value; }
+    double get_value() override { return value; }
 };

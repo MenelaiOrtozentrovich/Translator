@@ -189,7 +189,7 @@ void Expression::tokenise() {
                             buffer += chr;
                         }
                         else {
-                            throw std::invalid_argument("Unexpected symbol" + chr);
+                            throw std::invalid_argument(std::string("Unexpected symbol ") + chr);
                         }
                         break;
             }
